@@ -1,29 +1,494 @@
-
-<!DOCTYPE html>
-<html lang="pt-br">
+<!doctype html>
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Conferidor Mega da Virada</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Bolão da Empresa | Mega da Virada</title>
+<style>
+:root {
+  --bg:#eef4ef; --paper:#fff; --ink:#16382c; --muted:#506b5e;
+  --line:#dce8df; --green:#076447; --dark:#053d31; --mint:#dff4e8;
+  --gold:#ffe084; --radius:22px;
+  font-family:"Segoe UI",system-ui,sans-serif; color:var(--ink); background:var(--bg);
+}
+* { box-sizing:border-box; }
+body { margin:0; }
+button,input { font:inherit; }
+button { cursor:pointer; }
+button:disabled { cursor:wait; opacity:.64; }
+a { color:var(--green); }
+:focus-visible { outline:3px solid #318a6b; outline-offset:3px; }
+[hidden] { display:none !important; }
+.wrap { width:min(1120px, calc(100% - 48px)); margin-inline:auto; }
+header { background:#fbfdfb; border-bottom:1px solid var(--line); }
+.topbar { min-height:75px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.brand { display:flex; align-items:center; gap:11px; font-size:.96rem; font-weight:760; }
+.brand-icon { display:grid; place-items:center; background:var(--dark); color:var(--gold); width:38px; height:38px; border-radius:12px; font-size:1.36rem; }
+.top-link { text-decoration:none; font-size:.85rem; font-weight:700; }
+main { padding-top:28px; }
+.hero { position:relative; isolation:isolate; overflow:hidden; border-radius:26px; min-height:270px; display:flex; align-items:center; padding:36px clamp(24px,5vw,56px); background:linear-gradient(112deg,#09392d,#075540 62%,#08785b); color:white; }
+.hero-copy { z-index:1; }
+.eyebrow { font-size:.73rem; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+.hero .eyebrow { color:var(--gold); display:flex; gap:9px; align-items:center; }
+.hero h1 { font-size:clamp(2.6rem,6vw,4.85rem); line-height:.98; letter-spacing:-.065em; margin:16px 0; font-weight:800; }
+.hero p { color:#d9f2e6; font-size:1.04rem; margin:0; max-width:33ch; line-height:1.55; }
+.art { position:absolute; inset:0 0 0 auto; width:45%; pointer-events:none; }
+.orbit { position:absolute; width:340px; height:340px; top:-33px; right:10%; border:1px solid #b7f5d834; border-radius:50%; box-shadow:0 0 0 23px #b7f5d815,0 0 0 49px #b7f5d811; }
+.artball { position:absolute; display:grid; place-items:center; border-radius:50%; box-shadow:0 17px 23px #01211e65,inset 0 0 0 1px #ffffff70; }
+.artball span { display:grid; place-items:center; width:57%; height:57%; border-radius:50%; background:#fff6d8; color:#104334; font-weight:850; letter-spacing:-.06em; }
+.art-gold { width:147px; height:147px; right:27%; top:65px; background:radial-gradient(circle at 32% 24%,#fff3a9,#f2c054 57%,#b57721); transform:rotate(-13deg); font-size:2.85rem; }
+.art-mint { width:105px; height:105px; right:13%; top:26px; background:radial-gradient(circle at 31% 25%,#b6fada,#60bc96 58%,#29815e); transform:rotate(15deg); font-size:1.93rem; }
+.art-small { width:72px; height:72px; right:10%; bottom:34px; background:radial-gradient(circle at 31% 25%,#f6fff1,#bfead2 55%,#62ab90); transform:rotate(14deg); font-size:1.35rem; }
+.art .art-mint span,.art .art-small span { background:#ecfff2; }
+.spark { position:absolute; color:var(--gold); font-size:26px; }
+.spark-a { top:53px; right:63%; } .spark-b { bottom:30px; right:53%; font-size:16px; } .spark-c { top:130px; right:5%; font-size:18px; }
+.card { background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 8px 22px #123b2410; }
+.draw { margin-top:22px; padding:24px 26px 20px; }
+.section-head { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+.kicker { color:var(--green); }
+h2 { margin:4px 0 0; font-size:1.54rem; letter-spacing:-.04em; line-height:1.2; }
+.contest { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.contest label { font-size:.83rem; font-weight:700; }
+input { border:1px solid #b9d0c3; border-radius:10px; min-height:42px; background:#fff; color:var(--ink); padding:8px 11px; }
+.contest input { width:88px; }
+.btn { display:inline-flex; justify-content:center; align-items:center; gap:8px; min-height:42px; padding:8px 15px; border-radius:10px; border:1px solid transparent; font-weight:750; font-size:.88rem; }
+.primary { background:var(--green); color:white; }
+.primary:hover { background:var(--dark); }
+.secondary { background:#f3faf5; border-color:#cfe4d6; color:var(--green); }
+.secondary:hover { background:#e2f3e9; }
+.draw-body { display:flex; gap:14px 23px; align-items:center; flex-wrap:wrap; margin:20px 0 16px; }
+.balls { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+.ball { display:inline-grid; place-items:center; border-radius:50%; width:35px; aspect-ratio:1; background:#eff5f0; color:#466455; font-size:.87rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.draw-body .ball { width:clamp(35px,8vw,47px); font-size:1rem; }
+.ball.official { background:var(--green); color:white; }
+.ball.waiting { background:#f0f7f2; border:1px dashed #b4cfc0; color:#5f7c6e; }
+.ball.hit { background:#cdeedb; color:#064b35; box-shadow:inset 0 0 0 1px #b1dbc3; }
+.message { flex:1 1 250px; margin:0; color:var(--muted); font-size:.91rem; line-height:1.5; }
+.source { border-top:1px solid var(--line); padding-top:13px; font-size:.81rem; font-weight:650; color:var(--muted); }
+.source a { text-underline-offset:3px; }
+.games { margin-top:26px; }
+.games .section-head { margin-bottom:14px; }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:12px; }
+.stat { padding:12px 16px; background:#f8fcf9; border:1px solid var(--line); border-radius:14px; display:flex; align-items:baseline; gap:9px; }
+.stat strong { font-size:1.38rem; line-height:1.15; }
+.stat span { font-size:.8rem; color:var(--muted); font-weight:650; }
+.empty { text-align:center; padding:24px 16px 26px; }
+.empty-icon { display:grid; place-items:center; width:40px; height:40px; margin:0 auto 8px; border-radius:12px; background:var(--mint); color:var(--green); font-weight:800; }
+.empty h3 { margin:0; font-size:1rem; }
+.empty p { margin:5px 0 0; color:var(--muted); font-size:.88rem; }
+.game-list { list-style:none; padding:0; margin:0; overflow:hidden; }
+.game { display:grid; grid-template-columns: minmax(120px,.65fr) minmax(200px,1.7fr) minmax(104px,auto) auto; gap:12px; align-items:center; padding:14px 17px; }
+.game + .game { border-top:1px solid var(--line); }
+.game.leader { background:#fbfcf0; }
+.game-name { font-weight:750; overflow-wrap:anywhere; }
+.game-number { display:block; color:var(--muted); font-size:.76rem; margin-top:2px; }
+.score { justify-self:start; white-space:nowrap; background:#eff5f0; color:#425e51; padding:5px 9px; border-radius:100px; font-size:.76rem; font-weight:750; }
+.score.prize { background:#fcf0bf; color:#54420b; }
+.game-actions { display:flex; gap:5px; }
+.game-actions button { background:#fff; border:1px solid var(--line); border-radius:8px; color:var(--green); padding:6px 8px; font-size:.76rem; font-weight:700; }
+.game-actions button:hover { background:#f0f8f3; }
+footer { padding:21px 0 26px; font-size:.8rem; color:var(--muted); }
+dialog { width:min(550px,calc(100% - 24px)); max-height:calc(100% - 24px); border:1px solid var(--line); border-radius:20px; padding:22px; background:var(--paper); color:var(--ink); box-shadow:0 20px 80px #03291d55; }
+dialog::backdrop { background:#052c23a8; }
+.dialog-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:13px; }
+.dialog-head h2 { margin:0; }
+.close { color:var(--ink); background:#eff5f0; border:0; border-radius:9px; width:37px; height:37px; font-size:1.25rem; }
+.field { display:flex; flex-direction:column; gap:5px; margin-bottom:10px; }
+.field label,.picker-label { font-size:.85rem; font-weight:750; }
+.paste-row { display:flex; gap:6px; }
+.paste-row input { min-width:0; flex:1; }
+.picker-label { margin:11px 0 7px; display:flex; justify-content:space-between; gap:10px; align-items:center; }
+.picker-label output { color:var(--green); font-size:.77rem; }
+.number-grid { display:grid; grid-template-columns:repeat(10,1fr); gap:5px; }
+.pick { border:1px solid var(--line); min-height:34px; border-radius:8px; padding:0; background:#f5faf6; color:var(--ink); font-size:.8rem; font-weight:750; font-variant-numeric:tabular-nums; }
+.pick[aria-pressed="true"] { background:var(--green); border-color:var(--green); color:white; }
+.error { color:#a22222; font-size:.82rem; margin:8px 0 0; }
+.dialog-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
+@media(max-width:780px) {
+  .art { right:-55px; opacity:.8; }
+  .art-gold { width:104px; height:104px; top:87px; font-size:2rem; }
+  .art-mint { width:74px; height:74px; font-size:1.4rem; }
+  .art-small { width:56px; height:56px; font-size:1rem; }
+  .orbit { width:240px; height:240px; top:10px; }
+  .game { grid-template-columns:1fr auto; }
+  .game .balls { grid-column:1 / -1; grid-row:2; }
+  .game-actions { grid-column:1 / -1; }
+  .score { justify-self:end; }
+}
+@media(max-width:520px) {
+  .wrap { width:calc(100% - 28px); }
+  .topbar { min-height:62px; }
+  main { padding-top:16px; }
+  .hero { min-height:216px; padding:26px 20px; }
+  .hero h1 { max-width:9ch; }
+  .hero p { max-width:24ch; font-size:.91rem; }
+  .art { right:-18px; opacity:.37; }
+  .art-mint { right:2%; top:18px; }
+  .art-small { right:4%; bottom:17px; }
+  .art-gold { right:9%; top:64px; }
+  .draw { padding:17px 15px; }
+  .draw-body { margin-top:15px; gap:8px; }
+  .stats { gap:5px; }
+  .stat { flex-direction:column; gap:4px; padding:8px; }
+  .stat span { font-size:.72rem; }
+  .stat strong { font-size:1.12rem; }
+  dialog { padding:15px; }
+  .number-grid { gap:3px; }
+  .pick { min-height:33px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span> Bolão da Empresa</div>
+    <a id="header-source" class="top-link" href="https://loterias.caixa.gov.br/Paginas/Mega-Sena.aspx?concurso=3100" target="_blank" rel="noopener">Loterias CAIXA ↗</a>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <div class="hero-copy">
+      <div class="eyebrow"><span aria-hidden="true">✦</span> Mega da Virada 2026</div>
+      <h1 id="title">Bolão da Empresa</h1>
+      <p>Cadastre os jogos do bolão e confira quais foram os mais acertados.</p>
+    </div>
+    <div class="art" aria-hidden="true">
+      <div class="orbit"></div><span class="spark spark-a">✧</span><span class="spark spark-b">✦</span><span class="spark spark-c">✦</span>
+      <div class="artball art-gold"><span>26</span></div>
+      <div class="artball art-mint"><span>31</span></div>
+      <div class="artball art-small"><span>07</span></div>
+    </div>
+  </section>
 
+  <section class="card draw" aria-labelledby="draw-title">
+    <div class="section-head">
+      <div><div class="eyebrow kicker">Loterias CAIXA</div><h2 id="draw-title">Resultado oficial</h2></div>
+      <form id="contest-form" class="contest">
+        <label for="contest">Concurso</label>
+        <input id="contest" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,5}" maxlength="6" required value="3100">
+        <button id="lookup" type="submit" class="btn secondary"><span aria-hidden="true">↻</span> Consultar CAIXA</button>
+      </form>
+    </div>
+    <div class="draw-body">
+      <div id="draw-balls" class="balls"></div>
+      <p id="draw-message" class="message" role="status"></p>
+    </div>
+    <div class="source">Fonte <a id="draw-source" href="https://loterias.caixa.gov.br/Paginas/Mega-Sena.aspx?concurso=3100" target="_blank" rel="noopener">Portal Loterias CAIXA ↗</a></div>
+  </section>
 
-<script type="importmap">
-{
-  "imports": {
-    "react/": "https://esm.sh/react@^19.2.3/",
-    "react": "https://esm.sh/react@^19.2.3",
-    "react-dom/": "https://esm.sh/react-dom@^19.2.3/"
+  <section class="games" aria-labelledby="games-title">
+    <div class="section-head">
+      <div><div class="eyebrow kicker">Conferência do bolão</div><h2 id="games-title">Ranking dos jogos</h2></div>
+      <button class="btn primary" id="add-game" type="button"><span aria-hidden="true">＋</span> Adicionar jogo</button>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><strong id="game-count">0</strong><span>Jogos cadastrados</span></div>
+      <div class="stat"><strong id="best-score">—</strong><span>Maior número de acertos</span></div>
+      <div class="stat"><strong id="prize-count">—</strong><span>Jogos com 4 ou mais acertos</span></div>
+    </div>
+    <div id="empty" class="card empty">
+      <div class="empty-icon" aria-hidden="true">✦</div>
+      <h3>Nenhum jogo cadastrado</h3>
+      <p>Use “Adicionar jogo” para registrar as dezenas do seu comprovante.</p>
+    </div>
+    <ol id="game-list" class="card game-list" hidden></ol>
+    <p id="storage-warning" class="error" role="alert" hidden></p>
+  </section>
+</main>
+<footer class="wrap">Os jogos são salvos neste navegador.</footer>
+
+<dialog id="game-dialog" aria-labelledby="dialog-title">
+  <form id="game-form">
+    <div class="dialog-head">
+      <h2 id="dialog-title">Adicionar jogo</h2>
+      <button type="button" class="close" aria-label="Fechar">×</button>
+    </div>
+    <div class="field"><label for="game-name">Nome do jogo ou participante (opcional)</label><input id="game-name" maxlength="70" placeholder="Ex.: Equipe Financeiro" autofocus></div>
+    <div class="field">
+      <label for="paste">Digitar ou colar dezenas</label>
+      <div class="paste-row"><input id="paste" placeholder="Ex.: 04 12 23 31 45 58" maxlength="180"><button type="button" id="apply" class="btn secondary">Usar dezenas</button></div>
+    </div>
+    <div class="picker-label" id="picker-label"><span>Selecione de 6 a 20 dezenas</span><output id="selection-count" aria-live="polite">0 selecionadas</output></div>
+    <div id="number-grid" class="number-grid" role="group" aria-labelledby="picker-label"></div>
+    <p id="form-error" class="error" role="alert" hidden></p>
+    <div class="dialog-actions"><button type="button" class="btn secondary close-form">Cancelar</button><button type="submit" class="btn primary">Salvar jogo</button></div>
+  </form>
+</dialog>
+
+<script>
+'use strict';
+
+const DEFAULT_CONTEST = 3100;
+const STORAGE_KEY = 'bolao-da-empresa-v1';
+const PORTAL = 'https://loterias.caixa.gov.br/Paginas/Mega-Sena.aspx';
+const CAIXA_API = 'https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena';
+const $ = id => document.getElementById(id);
+const format = number => String(number).padStart(2, '0');
+const contestInput = $('contest');
+const lookupButton = $('lookup');
+const dialog = $('game-dialog');
+const paste = $('paste');
+const grid = $('number-grid');
+let games = loadGames();
+let result = null;
+let editing = null;
+let selected = new Set();
+let activeRequest = null;
+
+function loadGames() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    return Array.isArray(stored) ? stored : [];
+  } catch {
+    $('storage-warning').textContent = 'Não foi possível abrir os jogos salvos neste navegador.';
+    $('storage-warning').hidden = false;
+    return [];
   }
 }
+
+function saveGames() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+    $('storage-warning').hidden = true;
+  } catch {
+    $('storage-warning').textContent = 'O navegador não conseguiu salvar os jogos. Eles ficarão disponíveis até você fechar ou recarregar a página.';
+    $('storage-warning').hidden = false;
+  }
+  renderGames();
+}
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderDraw(message) {
+  const balls = $('draw-balls');
+  const numbers = result ? result.numbers : Array(6).fill(null);
+  balls.replaceChildren(...numbers.map(number => {
+    const ball = element('span', number === null ? 'ball waiting' : 'ball official', number === null ? '—' : format(number));
+    if (number === null) ball.setAttribute('aria-hidden', 'true');
+    return ball;
+  }));
+  $('draw-message').textContent = message;
+  renderGames();
+}
+
+function renderGames() {
+  const list = $('game-list');
+  const drawn = new Set(result?.numbers);
+  const ranked = games.map(game => ({
+    game,
+    hits: game.numbers.filter(number => drawn.has(number)).length
+  })).sort((a, b) => b.hits - a.hits || a.game.index - b.game.index);
+  const best = ranked[0]?.hits;
+  $('game-count').textContent = games.length;
+  $('best-score').textContent = result && best !== undefined ? best : '—';
+  $('prize-count').textContent = result ? ranked.filter(entry => entry.hits >= 4).length : '—';
+  $('empty').hidden = Boolean(games.length);
+  list.hidden = !games.length;
+  list.replaceChildren(...ranked.map(({game, hits}) => {
+    const row = element('li', result && hits === best && hits > 0 ? 'game leader' : 'game');
+    const name = element('div', 'game-name', game.name || 'Jogo ' + format(game.index));
+    if (game.name) name.append(element('span', 'game-number', 'Jogo ' + format(game.index)));
+    const balls = element('div', 'balls');
+    for (const number of game.numbers) {
+      const hit = drawn.has(number);
+      const ball = element('span', hit ? 'ball hit' : 'ball', format(number));
+      if (hit) ball.setAttribute('aria-label', format(number) + ' acertada');
+      balls.append(ball);
+    }
+    const tier = {6:'Sena', 5:'Quina', 4:'Quadra'}[hits];
+    const label = hits === 1 ? '1 acerto' : hits + ' acertos';
+    const score = element('span', result && tier ? 'score prize' : 'score', result ? label + (tier ? ' · ' + tier : '') : 'Aguardando resultado');
+    const actions = element('div', 'game-actions');
+    const edit = element('button', '', 'Editar');
+    edit.setAttribute('aria-label', 'Editar jogo ' + game.index);
+    edit.onclick = () => openGame(game);
+    const remove = element('button', '', 'Excluir');
+    remove.setAttribute('aria-label', 'Excluir jogo ' + game.index);
+    remove.onclick = () => {
+      if (window.confirm('Excluir o jogo ' + format(game.index) + '?')) {
+        games = games.filter(entry => entry.index !== game.index);
+        saveGames();
+        $('add-game').focus();
+      }
+    };
+    actions.append(edit, remove);
+    row.append(name, balls, score, actions);
+    return row;
+  }));
+}
+
+function updateContestLinks() {
+  const contest = contestInput.validity.valid ? contestInput.value : DEFAULT_CONTEST;
+  for (const id of ['header-source', 'draw-source']) $(id).href = PORTAL + '?concurso=' + contest;
+}
+
+async function lookup() {
+  const contest = Number(contestInput.value);
+  const request = new AbortController();
+  activeRequest?.abort();
+  activeRequest = request;
+  result = null;
+  updateContestLinks();
+  renderDraw('Consultando o concurso ' + contest + ' na CAIXA…');
+  lookupButton.disabled = true;
+  try {
+    const response = await fetch(CAIXA_API + '/' + contest, {
+      headers: {Accept:'application/json'},
+      cache:'no-store',
+      signal:AbortSignal.any([request.signal, AbortSignal.timeout(12000)])
+    });
+    const unavailable = await resultUnavailable(response);
+    if (request.signal.aborted) return;
+    if (unavailable) {
+      renderDraw('A CAIXA ainda não disponibilizou o resultado desse concurso. Confira o número ou consulte novamente após o sorteio.');
+      return;
+    }
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+    if (request.signal.aborted) return;
+    const numbers = Array.isArray(data?.listaDezenas) ? data.listaDezenas.map(Number) : [];
+    if (Number(data?.numero) !== contest || numbers.length !== 6 || new Set(numbers).size !== 6 ||
+        numbers.some(number => !Number.isInteger(number) || number < 1 || number > 60)) {
+      renderDraw('A CAIXA não retornou seis dezenas válidas para este concurso. Confira o número e tente novamente.');
+      return;
+    }
+    result = {numbers:numbers.sort((a, b) => a - b)};
+    const date = /^\d{2}\/\d{2}\/\d{4}$/.test(data.dataApuracao) ? ' · ' + data.dataApuracao : '';
+    renderDraw('Concurso ' + contest + date + '. As dezenas acertadas aparecem em verde no ranking.');
+  } catch {
+    if (request.signal.aborted) return;
+    renderDraw('Não foi possível obter o resultado da CAIXA. Tente novamente ou confira no portal oficial.');
+  } finally {
+    if (activeRequest === request) {
+      activeRequest = null;
+      lookupButton.disabled = false;
+    }
+  }
+}
+
+async function resultUnavailable(response) {
+  if (response.status === 404 || response.status === 204) return true;
+  if (response.status !== 500) return false;
+  // A CAIXA também pode encapsular o 404 de um concurso futuro em um HTTP 500.
+  try {
+    const error = await response.json();
+    return JSON.parse(error.exceptionMessage).StatusCode === 404;
+  } catch {
+    return false;
+  }
+}
+
+function showFormError(message = '') {
+  $('form-error').textContent = message;
+  $('form-error').hidden = !message;
+}
+
+function updateSelection() {
+  for (const button of grid.children) {
+    button.setAttribute('aria-pressed', String(selected.has(Number(button.dataset.number))));
+  }
+  $('selection-count').textContent = selected.size === 1 ? '1 selecionada' : selected.size + ' selecionadas';
+}
+
+function applyPaste() {
+  const text = paste.value.trim();
+  const tokens = text.split(/[\s,;\-]+/);
+  const numbers = tokens.map(Number);
+  if (!text || tokens.some(token => !/^\d{1,2}$/.test(token)) ||
+      numbers.some(number => number < 1 || number > 60) || numbers.length > 20) {
+    showFormError('Digite até 20 dezenas de 01 a 60, separadas por espaços, vírgulas ou traços.');
+    return false;
+  }
+  if (new Set(numbers).size !== numbers.length) {
+    showFormError('Cada dezena pode aparecer uma única vez no jogo.');
+    return false;
+  }
+  selected = new Set(numbers);
+  paste.value = '';
+  showFormError();
+  updateSelection();
+  return true;
+}
+
+function openGame(game = null) {
+  editing = game;
+  selected = new Set(game?.numbers);
+  $('dialog-title').textContent = game ? 'Editar jogo' : 'Adicionar jogo';
+  $('game-name').value = game?.name || '';
+  paste.value = '';
+  showFormError();
+  updateSelection();
+  dialog.showModal();
+}
+
+for (let number = 1; number <= 60; number++) {
+  const button = element('button', 'pick', format(number));
+  button.type = 'button';
+  button.dataset.number = number;
+  button.onclick = () => {
+    if (selected.has(number)) {
+      selected.delete(number);
+    } else if (selected.size < 20) {
+      selected.add(number);
+    } else {
+      showFormError('Cada jogo permite até 20 dezenas.');
+      return;
+    }
+    showFormError();
+    updateSelection();
+  };
+  grid.append(button);
+}
+
+$('game-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (paste.value.trim() && !applyPaste()) return;
+  if (selected.size < 6) {
+    showFormError('Selecione pelo menos 6 dezenas para salvar o jogo.');
+    return;
+  }
+  const entry = {
+    index: editing?.index ?? Math.max(0, ...games.map(game => game.index)) + 1,
+    name: $('game-name').value.trim(),
+    numbers: [...selected].sort((a, b) => a - b)
+  };
+  games = editing ? games.map(game => game.index === entry.index ? entry : game) : [...games, entry];
+  saveGames();
+  const wasEditing = Boolean(editing);
+  dialog.close();
+  const editButton = $('game-list').querySelector('[aria-label="Editar jogo ' + entry.index + '"]');
+  (wasEditing ? editButton : $('add-game')).focus();
+});
+
+$('add-game').onclick = () => openGame();
+$('apply').onclick = applyPaste;
+paste.addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    applyPaste();
+  }
+});
+for (const button of dialog.querySelectorAll('.close, .close-form')) button.onclick = () => dialog.close();
+$('contest-form').addEventListener('submit', event => {
+  event.preventDefault();
+  lookup();
+});
+contestInput.addEventListener('input', () => {
+  activeRequest?.abort();
+  activeRequest = null;
+  lookupButton.disabled = false;
+  result = null;
+  updateContestLinks();
+  renderDraw('Clique em Consultar CAIXA para buscar o resultado deste concurso.');
+});
+
+renderDraw('Concurso 3100 · Sorteio previsto para 1º de janeiro de 2027, às 11h (horário de Brasília).');
 </script>
-  <script type="module" crossorigin src="./assets/index-Bm3jQxSc.js"></script>
-</head>
-<body class="bg-slate-50 text-slate-900">
-    <div id="root"></div>
 </body>
 </html>
