@@ -69,6 +69,15 @@ input { border:1px solid #b9d0c3; border-radius:10px; min-height:42px; backgroun
 .source a { text-underline-offset:3px; }
 .games { margin-top:26px; }
 .games .section-head { margin-bottom:14px; }
+.game-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.transfer-status { margin:0 0 12px; padding:10px 13px; border-radius:10px; background:var(--mint); color:var(--dark); font-size:.85rem; line-height:1.45; overflow-wrap:anywhere; }
+.transfer-status.is-error { background:#fcecec; color:#a22222; }
+.import-summary { margin:10px 0 12px; color:var(--muted); line-height:1.5; overflow-wrap:anywhere; }
+.import-choice { display:flex; flex-direction:column; gap:5px; margin:8px 0; padding:12px; border:1px solid var(--line); border-radius:12px; }
+.import-choice p { margin:0; color:var(--muted); font-size:.83rem; line-height:1.45; }
+.import-choice .btn { align-self:flex-start; }
+.btn.danger { color:#a22222; background:#fff7f7; border-color:#efd0d0; }
+.game-toolbar button:disabled { cursor:default; opacity:.5; }
 .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:12px; }
 .stat { padding:12px 16px; background:#f8fcf9; border:1px solid var(--line); border-radius:14px; display:flex; align-items:baseline; gap:9px; }
 .stat strong { font-size:1.38rem; line-height:1.15; }
@@ -129,6 +138,8 @@ dialog::backdrop { background:#052c23a8; }
   .art-gold { right:9%; top:64px; }
   .draw { padding:17px 15px; }
   .draw-body { margin-top:15px; gap:8px; }
+  .game-toolbar { width:100%; gap:6px; }
+  .game-toolbar .btn { flex:1 1 auto; min-height:40px; padding-inline:10px; }
   .stats { gap:5px; }
   .stat { flex-direction:column; gap:4px; padding:8px; }
   .stat span { font-size:.72rem; }
@@ -180,8 +191,14 @@ dialog::backdrop { background:#052c23a8; }
   <section class="games" aria-labelledby="games-title">
     <div class="section-head">
       <div><div class="eyebrow kicker">Conferência do bolão</div><h2 id="games-title">Ranking dos jogos</h2></div>
-      <button class="btn primary" id="add-game" type="button"><span aria-hidden="true">＋</span> Adicionar jogo</button>
+      <div class="game-toolbar">
+        <button class="btn secondary" id="import-games" type="button"><span aria-hidden="true">↑</span> Importar JSON</button>
+        <button class="btn secondary" id="export-games" type="button"><span aria-hidden="true">↓</span> Exportar JSON</button>
+        <button class="btn primary" id="add-game" type="button"><span aria-hidden="true">＋</span> Adicionar jogo</button>
+      </div>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
     </div>
+    <p id="transfer-status" class="transfer-status" role="status" hidden></p>
     <div class="stats" aria-live="polite">
       <div class="stat"><strong id="game-count">0</strong><span>Jogos cadastrados</span></div>
       <div class="stat"><strong id="best-score">—</strong><span>Maior número de acertos</span></div>
@@ -196,7 +213,7 @@ dialog::backdrop { background:#052c23a8; }
     <p id="storage-warning" class="error" role="alert" hidden></p>
   </section>
 </main>
-<footer class="wrap">Os jogos são salvos neste navegador.</footer>
+<footer class="wrap">Os jogos são salvos neste navegador. Exporte o JSON para compartilhar ou fazer uma cópia de segurança.</footer>
 
 <dialog id="game-dialog" aria-labelledby="dialog-title">
   <form id="game-form">
@@ -214,6 +231,25 @@ dialog::backdrop { background:#052c23a8; }
     <p id="form-error" class="error" role="alert" hidden></p>
     <div class="dialog-actions"><button type="button" class="btn secondary close-form">Cancelar</button><button type="submit" class="btn primary">Salvar jogo</button></div>
   </form>
+</dialog>
+
+<dialog id="import-dialog" aria-labelledby="import-title">
+  <div class="dialog-head">
+    <h2 id="import-title">Importar jogos</h2>
+    <button type="button" class="close" id="import-close" aria-label="Fechar">×</button>
+  </div>
+  <p id="import-summary" class="import-summary"></p>
+  <div class="import-choice">
+    <strong>Mesclar com os jogos atuais</strong>
+    <p id="merge-detail"></p>
+    <button type="button" class="btn primary" id="merge-import">Mesclar jogos</button>
+  </div>
+  <div class="import-choice" id="replace-choice">
+    <strong>Substituir todos os jogos</strong>
+    <p>A lista atual será apagada e substituída pela lista do arquivo. Exporte um backup antes, se precisar.</p>
+    <button type="button" class="btn danger" id="replace-import">Substituir jogos</button>
+  </div>
+  <div class="dialog-actions"><button type="button" class="btn secondary" id="cancel-import">Cancelar</button></div>
 </dialog>
 
 <script>
@@ -286,6 +322,7 @@ function renderGames() {
   })).sort((a, b) => b.hits - a.hits || a.game.index - b.game.index);
   const best = ranked[0]?.hits;
   $('game-count').textContent = games.length;
+  $('export-games').disabled = !games.length;
   $('best-score').textContent = result && best !== undefined ? best : '—';
   $('prize-count').textContent = result ? ranked.filter(entry => entry.hits >= 4).length : '—';
   $('empty').hidden = Boolean(games.length);
@@ -322,6 +359,135 @@ function renderGames() {
     return row;
   }));
 }
+
+function parseGamesFile(data) {
+  if (!data || data.format !== 'megadavirada26-games' || data.version !== 1 || !Array.isArray(data.games)) {
+    throw new Error('Formato de arquivo inválido. Use um JSON exportado por este conferidor.');
+  }
+  if (!data.games.length || data.games.length > 5000) {
+    throw new Error('O arquivo deve conter de 1 a 5.000 jogos.');
+  }
+  const indexes = new Set();
+  return data.games.map((game, i) => {
+    if (!game || !Number.isSafeInteger(game.index) || game.index < 1 || game.index > Number.MAX_SAFE_INTEGER - 1000000 ||
+        indexes.has(game.index) || typeof game.name !== 'string' || game.name.length > 70 ||
+        !Array.isArray(game.numbers) || game.numbers.length < 6 || game.numbers.length > 20 ||
+        new Set(game.numbers).size !== game.numbers.length ||
+        game.numbers.some(n => !Number.isInteger(n) || n < 1 || n > 60)) {
+      throw new Error('Jogo ' + (i + 1) + ' inválido. Nenhum jogo foi importado.');
+    }
+    indexes.add(game.index);
+    return {index:game.index, name:game.name.trim(), numbers:[...game.numbers].sort((a,b)=>a-b)};
+  });
+}
+
+function mergeGames(current, incoming) {
+  const signature = game => JSON.stringify([game.name.trim(), [...game.numbers].sort((a,b)=>a-b)]);
+  const remaining = new Map();
+  for (const game of current) {
+    const key = signature(game);
+    remaining.set(key, (remaining.get(key) || 0) + 1);
+  }
+  const merged = [...current];
+  const used = new Set(current.map(game => game.index));
+  let next = current.reduce((max, game) => Math.max(max, game.index), 0) + 1;
+  let added = 0;
+  for (const game of incoming) {
+    const key = signature(game);
+    const count = remaining.get(key) || 0;
+    if (count) {
+      remaining.set(key, count - 1);
+      continue;
+    }
+    let index = game.index;
+    if (used.has(index)) {
+      while (used.has(next)) next++;
+      index = next++;
+    }
+    used.add(index);
+    merged.push({...game, index});
+    added++;
+  }
+  return {games:merged, added, skipped:incoming.length-added};
+}
+
+const importDialog = $('import-dialog');
+const importFile = $('import-file');
+let pendingImport = null;
+
+function transferStatus(message, error = false) {
+  const status = $('transfer-status');
+  status.textContent = message;
+  status.classList.toggle('is-error', error);
+  status.hidden = !message;
+}
+
+function exportGames() {
+  if (!games.length) return;
+  const data = {
+    format:'megadavirada26-games',
+    version:1,
+    exportedAt:new Date().toISOString(),
+    games:[...games].sort((a,b)=>a.index-b.index).map(game => ({
+      index:game.index, name:game.name, numbers:[...game.numbers]
+    }))
+  };
+  const now = new Date();
+  const stamp = now.getFullYear() + '-' + format(now.getMonth()+1) + '-' + format(now.getDate());
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'mega-da-virada-jogos-' + stamp + '.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  transferStatus('Exportação de ' + games.length + ' jogo(s) iniciada. Compartilhe o arquivo JSON para importar em outro navegador.');
+}
+
+async function readImport(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  transferStatus('');
+  pendingImport = null;
+  try {
+    if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+      throw new Error('Selecione um arquivo JSON de até 5 MB.');
+    }
+    const data = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
+    pendingImport = parseGamesFile(data);
+    const preview = mergeGames(games, pendingImport);
+    $('import-summary').textContent = file.name + ' — ' + pendingImport.length + ' jogo(s) no arquivo. Você tem ' + games.length + ' jogo(s) neste navegador.';
+    $('merge-detail').textContent = preview.added + ' jogo(s) serão adicionados e ' + preview.skipped + ' jogo(s) já existentes serão ignorados. Nenhum jogo atual será excluído.';
+    $('replace-choice').hidden = !games.length;
+    importDialog.showModal();
+  } catch (error) {
+    pendingImport = null;
+    transferStatus(error instanceof SyntaxError ? 'Não foi possível ler o JSON. Confira o arquivo e tente novamente.' : error.message, true);
+  }
+}
+
+function finishImport(replace) {
+  if (!pendingImport) return;
+  if (replace && games.length && !window.confirm('Substituir os ' + games.length + ' jogo(s) atuais pelos jogos do arquivo?')) return;
+  const imported = pendingImport;
+  const merged = replace ? {games:imported, added:imported.length, skipped:0} : mergeGames(games, imported);
+  games = merged.games;
+  saveGames();
+  pendingImport = null;
+  importDialog.close();
+  transferStatus((replace ? 'Lista substituída por ' + merged.added + ' jogo(s).' : merged.added + ' jogo(s) importado(s). ' + merged.skipped + ' já existente(s) ignorado(s).') + ($('storage-warning').hidden ? '' : ' Atenção: o navegador não conseguiu salvar a lista.'));
+  $('import-games').focus();
+}
+
+$('export-games').onclick = exportGames;
+$('import-games').onclick = () => importFile.click();
+importFile.addEventListener('change', readImport);
+$('merge-import').onclick = () => finishImport(false);
+$('replace-import').onclick = () => finishImport(true);
+$('import-close').onclick = $('cancel-import').onclick = () => importDialog.close();
+importDialog.addEventListener('close', () => { pendingImport = null; });
 
 function updateContestLinks() {
   const contest = contestInput.validity.valid ? contestInput.value : DEFAULT_CONTEST;
