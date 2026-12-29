@@ -194,6 +194,7 @@ dialog::backdrop { background:#052c23a8; }
       <div class="game-toolbar">
         <button class="btn secondary" id="import-games" type="button"><span aria-hidden="true">↑</span> Importar JSON</button>
         <button class="btn secondary" id="export-games" type="button"><span aria-hidden="true">↓</span> Exportar JSON</button>
+        <button class="btn secondary" id="report-games" type="button"><span aria-hidden="true">↓</span> Relatório PDF</button>
         <button class="btn primary" id="add-game" type="button"><span aria-hidden="true">＋</span> Adicionar jogo</button>
       </div>
       <input id="import-file" type="file" accept=".json,application/json" hidden>
@@ -323,6 +324,7 @@ function renderGames() {
   const best = ranked[0]?.hits;
   $('game-count').textContent = games.length;
   $('export-games').disabled = !games.length;
+  $('report-games').disabled = !games.length;
   $('best-score').textContent = result && best !== undefined ? best : '—';
   $('prize-count').textContent = result ? ranked.filter(entry => entry.hits >= 4).length : '—';
   $('empty').hidden = Boolean(games.length);
@@ -488,6 +490,148 @@ $('merge-import').onclick = () => finishImport(false);
 $('replace-import').onclick = () => finishImport(true);
 $('import-close').onclick = $('cancel-import').onclick = () => importDialog.close();
 importDialog.addEventListener('close', () => { pendingImport = null; });
+
+function buildGamesPdf(games, result, contest, timestamp) {
+  const W=595.28,H=841.89,M=36,bodyW=W-2*M;
+  const green='0.027 0.392 0.278', dark='0.02 0.239 0.192', ink='0.086 0.22 0.173', muted='0.31 0.42 0.37';
+  const pale='0.93 0.97 0.94', gold='0.99 0.94 0.75', white='1 1 1';
+  const draw=new Set(result?.numbers||[]);
+  const fmt=n=>String(n).padStart(2,'0');
+  const rows=[...games].sort((a,b)=>a.index-b.index).map(game=>({game,hits:game.numbers.filter(n=>draw.has(n)).length}));
+  const winners=result?rows.filter(r=>r.hits>=4).sort((a,b)=>b.hits-a.hits||a.game.index-b.game.index):[];
+  const tier=hits=>({6:'Sena',5:'Quina',4:'Quadra'}[hits]||'');
+  const pdfString=value=>{
+    const cp={'€':128,'‘':145,'’':146,'“':147,'”':148,'–':150,'—':151,'…':133,'œ':156,'Œ':140,'Ÿ':159,'Š':138,'š':154,'Ž':142,'ž':158};
+    return [...String(value).normalize('NFC')].map(c=>{
+      let n=c.codePointAt(0);
+      if(n<32||n===127)return ' ';
+      if(n>255) n=cp[c]??63;
+      if(n>=128)return '\\'+n.toString(8).padStart(3,'0');
+      return c==='\\'||c==='('||c===')'?'\\'+c:c;
+    }).join('');
+  };
+  const wrap=(value,max)=>{
+    let rest=String(value).replace(/\s+/g,' ').trim(), lines=[];
+    while(rest.length>max){
+      let end=rest.lastIndexOf(' ',max);
+      if(end<1)end=max;
+      lines.push(rest.slice(0,end));rest=rest.slice(end).trimStart();
+    }
+    if(rest)lines.push(rest);return lines;
+  };
+  let pages=[], commands=[], y=0, section='';
+  const number=n=>Number(n.toFixed(2));
+  function rect(x,top,w,h,color){commands.push(`${color} rg ${number(x)} ${number(H-top-h)} ${number(w)} ${number(h)} re f`)}
+  function text(x,top,value,size=10,font='F1',color=ink){commands.push(`BT /${font} ${size} Tf ${color} rg 1 0 0 1 ${number(x)} ${number(H-top-size)} Tm (${pdfString(value)}) Tj ET`)}
+  function newPage(){
+    if(commands.length)pages.push(commands);
+    commands=[];
+    rect(0,0,W,105,dark);
+    text(M,20,'MEGA DA VIRADA 2026',10,'F2','1 0.88 0.52');
+    text(M,38,'Relatório do bolão da empresa',22,'F2',white);
+    text(M,69,'Concurso '+(contest||'não informado')+'  |  Gerado em '+timestamp,10,'F1',white);
+    y=122;
+  }
+  function sectionTitle(label, count, continued=false){
+    section=label;
+    rect(M,y,bodyW,25,green);
+    text(M+12,y+6,label+(continued?' (continuação)':'')+(count===null?'':'  |  '+count+' jogo(s)'),11,'F2',white);
+    y+=32;
+  }
+  function ensure(height){
+    if(y+height>H-52){
+      const previous=section;
+      newPage();
+      if(previous)sectionTitle(previous,null,true);
+    }
+  }
+  function infoBox(lines){
+    const height=14+lines.length*15;
+    ensure(height+10);rect(M,y,bodyW,height,pale);
+    lines.forEach((line,i)=>text(M+10,y+7+i*15,line,10,i===0?'F2':'F1',i===0?ink:muted));
+    y+=height+12;
+  }
+  function row(entry,i,highlight){
+    const {game,hits}=entry;
+    const names=wrap(game.name||'',52);
+    const height=36+names.length*13;
+    ensure(height+4);
+    if(highlight)rect(M,y,bodyW,height,gold);
+    else if(i%2===0)rect(M,y,bodyW,height,pale);
+    text(M+10,y+7,'Jogo '+fmt(game.index),11,'F2',dark);
+    const score=result?(hits+' '+(hits===1?'acerto':'acertos')+(tier(hits)?' - '+tier(hits):'')):'Aguardando resultado';
+    text(M+270,y+7,score,10,'F2',highlight?dark:muted);
+    names.forEach((name,j)=>text(M+10,y+20+j*13,name,10,'F1',ink));
+    text(M+10,y+22+names.length*13,game.numbers.map(fmt).join('  '),10,'F3',ink);
+    y+=height+3;
+  }
+  newPage();
+  infoBox([
+    result?'Resultado oficial consultado: '+result.numbers.map(fmt).join('  '):'Resultado oficial ainda não consultado.',
+    'Total: '+rows.length+' jogo(s)  |  Contemplados: '+(result?winners.length:'a confirmar'),
+    ...(result?['Sena: '+winners.filter(r=>r.hits===6).length+'   |   Quina: '+winners.filter(r=>r.hits===5).length+'   |   Quadra: '+winners.filter(r=>r.hits===4).length]:[])
+  ]);
+  sectionTitle('Jogos cadastrados',rows.length);
+  if(!rows.length)infoBox(['Nenhum jogo cadastrado.']);
+  rows.forEach((entry,i)=>row(entry,i,false));
+  // Keep the second section with the first row, not stranded at the bottom.
+  section='';
+  const firstHeight=winners.length?36+wrap(winners[0].game.name||'',52).length*13:44;
+  if(y+32+firstHeight+12>H-52)newPage();
+  y+=8;
+  sectionTitle('Jogos contemplados',result?winners.length:null);
+  if(!result)infoBox(['Aguardando resultado oficial.','Consulte a CAIXA para identificar os jogos contemplados.']);
+  else if(!winners.length)infoBox(['Nenhum jogo obteve 4 ou mais acertos.']);
+  else winners.forEach((entry,i)=>row(entry,i,true));
+  section='';
+  ensure(49);
+  text(M,y+7,'Fonte: Portal Loterias CAIXA. Consulte o comprovante e a apuração oficial.',9,'F1',muted);
+  text(M,y+20,'Classificação por dezenas acertadas; não calcula valores nem quantidades de prêmios.',9,'F1',muted);
+  if(commands.length)pages.push(commands);
+  const objects=['','<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>'];
+  const kids=[];
+  pages.forEach((content,i)=>{
+    commands=content;
+    rect(M,H-40,bodyW,.6,'0.82 0.89 0.85');
+    text(M,H-32,'Bolão da Empresa  |  Mega da Virada 2026',8,'F1',muted);
+    text(W-M-70,H-32,'Página '+(i+1)+' / '+pages.length,8,'F1',muted);
+    const pageId=objects.length, streamId=pageId+1;
+    kids.push(pageId+' 0 R');
+    const stream=content.join('\n')+'\n';
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ${streamId} 0 R >>`);
+    objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}endstream`);
+  });
+  objects[2]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${pages.length} >>`;
+  let pdf='%PDF-1.4\n', offsets=[0];
+  for(let i=1;i<objects.length;i++){offsets.push(pdf.length);pdf+=`${i} 0 obj\n${objects[i]}\nendobj\n`;}
+  const xref=pdf.length;
+  pdf+=`xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+  for(let i=1;i<objects.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+  pdf+=`trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return pdf;
+}
+
+function downloadGamesReport() {
+  if (!games.length) return;
+  try {
+    const now = new Date();
+    const contest = contestInput.validity.valid ? contestInput.value : 'não informado';
+    const pdf = buildGamesPdf(games, result, contest, now.toLocaleString('pt-BR'));
+    const url = URL.createObjectURL(new Blob([pdf], {type:'application/pdf'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'relatorio-mega-da-virada-' + (contestInput.validity.valid ? contestInput.value : 'jogos') + '.pdf';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    transferStatus(result ? 'Download do relatório PDF iniciado.' : 'Download do relatório PDF iniciado. Os contemplados estão aguardando o resultado oficial.');
+  } catch (error) {
+    transferStatus('Não foi possível gerar o relatório PDF. Tente novamente.', true);
+  }
+}
+
+$('report-games').onclick = downloadGamesReport;
 
 function updateContestLinks() {
   const contest = contestInput.validity.valid ? contestInput.value : DEFAULT_CONTEST;
