@@ -1,0 +1,23 @@
+HTTP/1.1 200 OK
+Date: Tue, 29 Dec 2026 13:26:33 GMT
+Content-Type: application/json
+Content-Length: 2392
+Connection: keep-alive
+Set-Cookie: __uzma=0caf9df3-cc41-48ba-a26b-182535a7c9e8; HttpOnly; path=/; Expires=Tue, 29-Jun-27 13:26:33 GMT; Max-Age=15724800; SameSite=Lax
+ShieldSquare-Response: 0
+Cache-Control: no-cache
+Pragma: no-cache
+Expires: -1
+Access-Control-Allow-Origin: *
+XS: 002
+X-Azion-Request-Id: a05ad6edd7949d47fad469d5df148fcf
+X-Azion-Edge-Location: CGH
+X-Frame-Options: deny
+X-Content-Type-Options: nosniff
+Cross-Origin-Opener-Policy: same-origin
+X-XSS-Protection: 1; mode=block
+Set-Cookie: __uzmb=1798550793; HttpOnly; path=/; Expires=Tue, 29-Jun-27 13:26:33 GMT; Max-Age=15724800; SameSite=Lax
+Set-Cookie: __uzme=4539; HttpOnly; path=/; Expires=Tue, 29-Jun-27 13:26:33 GMT; Max-Age=15724800; SameSite=Lax
+Set-Cookie: __uzmc=637941017288; HttpOnly; path=/; Expires=Tue, 29-Jun-27 13:26:33 GMT; Max-Age=15724800; SameSite=Lax
+Set-Cookie: __uzmd=1798550793; HttpOnly; path=/; Expires=Tue, 29-Jun-27 13:26:33 GMT; Max-Age=15724800; SameSite=Lax
+
